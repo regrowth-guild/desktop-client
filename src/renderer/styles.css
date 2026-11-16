@@ -1,0 +1,116 @@
+@import "tailwindcss" source(".");
+
+/*
+ * Colour tokens copied from regrowth-website resources/css/app.css (@theme), so the window matches the
+ * site. Fonts: the site's stacks, but no font files are loaded (the CSP is default-src 'self' and the site's
+ * Friz Quadrata and Semplicita Pro are licensed fonts), so each falls back to a system font unless it is
+ * installed locally.
+ */
+@theme {
+    --font-sans:
+        "Semplicita Pro", "Open Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+        "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-serif: "Friz Quadrata", "Garamond", "Palatino Linotype", "Book Antiqua", Georgia, ui-serif, serif;
+
+    /* World of Warcraft: Forever — teal/blue grounds */
+    --color-forever-100: #00c6ff;
+    --color-forever-200: #00b1e7;
+    --color-forever-300: #009ccc;
+    --color-forever-400: #0088b1;
+    --color-forever-500: #007396;
+    --color-forever-600: #00617e;
+    --color-forever-700: #004e66;
+    --color-forever-800: #003c4e;
+    --color-forever-900: #002936;
+
+    /* Forever — verdant greens */
+    --color-verdant-100: #5adde2;
+    --color-verdant-200: #33d4dc;
+    --color-verdant-300: #21b9bf;
+    --color-verdant-400: #1a9398;
+    --color-verdant-500: #146f73;
+    --color-verdant-600: #115e62;
+    --color-verdant-700: #0e4c4e;
+    --color-verdant-800: #0a393b;
+    --color-verdant-900: #072627;
+
+    /* Forever — warm camel/parchment, used for headings and body copy */
+    --color-camel-100: #fffff3;
+    --color-camel-200: #ffffd9;
+    --color-camel-300: #ffeec0;
+    --color-camel-400: #eacfa6;
+    --color-camel-500: #c6af8d;
+    --color-camel-600: #a69376;
+    --color-camel-700: #877760;
+    --color-camel-800: #675b49;
+    --color-camel-900: #473f33;
+
+    /* Classic — warm brown/parchment */
+    --color-brown: #231a13;
+    --color-brown-100: #f5f0eb;
+    --color-brown-200: #e6ddd3;
+    --color-brown-300: #d1c3b4;
+    --color-brown-400: #b8a48f;
+    --color-brown-500: #9a826a;
+    --color-brown-600: #7a6249;
+    --color-brown-700: #5c472f;
+    --color-brown-800: #4a3d32;
+    --color-brown-900: #372d22;
+    --color-brown-950: #140e09;
+    --color-primary: #f8b700;
+
+    /* discord branding */
+    --color-discord: #5865f2;
+
+    --animate-fade-in-up: fade-in-up 0.4s ease-out backwards;
+
+    @keyframes fade-in-up {
+        from {
+            opacity: 0;
+            transform: translateY(0.5rem);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+
+@layer base {
+    html {
+        color-scheme: dark;
+    }
+
+    body {
+        min-height: 100vh;
+        background-color: var(--color-brown-900);
+        /* The site lays a brown texture over brown-800; a gradient stands in for the image here. */
+        background-image:
+            radial-gradient(ellipse at top, rgb(248 183 0 / 0.07), transparent 60%),
+            linear-gradient(180deg, var(--color-brown-800) 0%, var(--color-brown-900) 45%, var(--color-brown-950) 100%);
+        background-attachment: fixed;
+        font-family: var(--font-sans);
+        color: var(--color-white);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        font-family: var(--font-serif);
+    }
+
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+
+    input::placeholder {
+        color: var(--color-gray-400);
+    }
+
+    ::selection {
+        background-color: rgb(248 183 0 / 0.35);
+    }
+}
