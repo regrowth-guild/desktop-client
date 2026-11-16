@@ -20,6 +20,10 @@ import path from 'node:path'
  * because messages can quote file content or server bodies. Circular
  * references become '[circular]'.
  */
+export const noop = () => {}
+// The default `log` for modules built without one.
+export const NOOP_LOG = Object.freeze({ debug: noop, info: noop, warn: noop, error: noop })
+
 export const MASK = '[masked]'
 const SECRET_KEY = /token|authorization|ticket/i
 const MAX_DEPTH = 8

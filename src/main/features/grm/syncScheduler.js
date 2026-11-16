@@ -1,4 +1,6 @@
 import { ParseTimeoutError } from '../../parseInWorker.js'
+import { noop, NOOP_LOG } from '../../logger.js'
+import { IDLE_MESSAGE } from '../../../shared/statusMessages.js'
 
 // The sync scheduler (spec § 12.2 from "file changed" to the retry queue, § 12.4, § 12.7 to § 12.9).
 // It decides when to hash, parse and sync each known GRM file, and turns every outcome into a status.
@@ -86,11 +88,11 @@ import { ParseTimeoutError } from '../../parseInWorker.js'
 export const COOL_DOWN_MS = 10 * 60_000
 /** The safety poll re-hashes every known file every 15 minutes (spec § 12.4). */
 export const TICK_INTERVAL_MS = 15 * 60_000
-/** Retry delays in minutes, repeating the last (spec § 12.7). */
+/** Retry delays in minutes, repeating the last (spec § 12.7). Also used for the startup targets fetch. */
 export const RETRY_DELAYS_MINUTES = Object.freeze([1, 5, 15, 60])
 
 export const MESSAGES = Object.freeze({
-  idle: 'Watching for GRM changes.',
+  idle: IDLE_MESSAGE,
   uploading: 'Uploading GRM data to regrowth.gg.',
   committed: 'Uploaded GRM data to regrowth.gg.',
   synced: 'Synced',
@@ -158,17 +160,11 @@ function errorKeysOf(errors) {
 }
 const safeToken = (value) => (typeof value === 'string' && SAFE_TOKEN.test(value) ? value : 'unknown')
 
-const noop = () => {}
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
-
 /** Delay before retry attempt `attempt` (1-based), or Retry-After when that is longer. */
 export function retryDelayMs(attempt, retryAfterSeconds) {
   const index = Math.min(Math.max(attempt, 1) - 1, RETRY_DELAYS_MINUTES.length - 1)
   const scheduled = RETRY_DELAYS_MINUTES[index] * 60_000
-  const serverMs =
-    typeof retryAfterSeconds === 'number' && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
-      ? retryAfterSeconds * 1000
-      : 0
+  const serverMs = Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0 ? retryAfterSeconds * 1000 : 0
   return Math.max(scheduled, serverMs)
 }
 

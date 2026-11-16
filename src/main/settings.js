@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import path from 'node:path'
+import { writeFileAtomic, writeFileAtomicSync } from './atomicWrite.js'
 
 // Settings file (spec § 12.2, § 12.5). Holds no names, GUIDs, reasons, snapshots or tokens.
 //
@@ -164,7 +164,6 @@ export function createSettings({ filePath, fs }) {
   let chain = Promise.resolve()
 
   const serialise = (settings) => JSON.stringify(settings, null, 2)
-  const tmpPath = () => `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`
 
   function load() {
     let raw = null
@@ -186,10 +185,7 @@ export function createSettings({ filePath, fs }) {
     const settings = buildSettings(raw, hasId ? raw.deviceId : crypto.randomUUID())
     if (!hasId) {
       try {
-        fs.mkdirSync(path.dirname(filePath), { recursive: true })
-        const tmp = tmpPath()
-        fs.writeFileSync(tmp, serialise(settings))
-        fs.renameSync(tmp, filePath)
+        writeFileAtomicSync(fs, filePath, serialise(settings))
       } catch {
         // Not persisting here is survivable; the next update() writes the file.
       }
@@ -198,19 +194,6 @@ export function createSettings({ filePath, fs }) {
   }
 
   current = load()
-
-  async function write(settings) {
-    const data = serialise(settings)
-    await fs.promises.mkdir(path.dirname(filePath), { recursive: true })
-    const tmp = tmpPath()
-    try {
-      await fs.promises.writeFile(tmp, data)
-      await fs.promises.rename(tmp, filePath)
-    } catch (err) {
-      await fs.promises.rm?.(tmp, { force: true }).catch(() => {})
-      throw err
-    }
-  }
 
   function applyPatch(patch) {
     if (!isObj(patch)) throw new TypeError('patch must be an object')
@@ -251,7 +234,7 @@ export function createSettings({ filePath, fs }) {
         return Promise.reject(err)
       }
       current = next
-      const run = chain.then(() => write(next))
+      const run = chain.then(() => writeFileAtomic(fs, filePath, serialise(next)))
       chain = run.catch(() => {})
       return run.then(() => next)
     }

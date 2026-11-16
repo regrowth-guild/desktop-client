@@ -1,5 +1,7 @@
 import { refreshTokens as defaultRefreshTokens, SignInError } from './signIn.js'
 import { deviceHeaders } from './deviceHeaders.js'
+import { noop, NOOP_LOG } from './logger.js'
+import { serverTimeOf } from './httpHeaders.js'
 
 // The feature-neutral transport to regrowth.gg (spec § 6.4, § 12.1). No Electron import: `fetch`, the clock
 // and the token store are injected.
@@ -30,8 +32,6 @@ import { deviceHeaders } from './deviceHeaders.js'
 // Logging: statuses, paths without their query and the clock skew only. Never tokens, headers or bodies.
 
 const REFRESH_MARGIN_MS = 60_000
-const noop = () => {}
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
 
 export class InsecureSiteUrlError extends Error {
   constructor() {
@@ -95,9 +95,9 @@ export function createApiClient({
   }
 
   const recordServerTime = (res) => {
-    const raw = res.headers?.get?.('x-server-time')
-    if (raw == null || !/^\d+$/.test(raw.trim())) return
-    clockSkewSeconds = Number(raw) - Math.floor(clock.now() / 1000)
+    const serverTime = serverTimeOf(res)
+    if (serverTime === null) return
+    clockSkewSeconds = serverTime - Math.floor(clock.now() / 1000)
     log.debug('Clock skew from X-Server-Time.', { clockSkewSeconds })
   }
 

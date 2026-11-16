@@ -1,3 +1,4 @@
+import { GRM_NOT_FOUND, IDLE_MESSAGE } from '../shared/statusMessages.js'
 // What the tray shows for an AppState (spec § 12.9). Pure, so tray.js (the Electron glue) stays thin.
 //
 // Tray states: idle (linked and idle), uploading, uploaded, synced, needs-setup, warning and signed-out.
@@ -52,8 +53,8 @@ export function trayStatusLine(state, { formatTime = defaultFormatTime } = {}) {
     case 'warning':
       return clip(`Warning: ${state.message || 'something needs your attention'}`)
     default:
-      if (missingFile(state)) return 'GRM not found'
-      return clip(state.message || 'Watching for GRM changes.')
+      if (missingFile(state)) return GRM_NOT_FOUND
+      return clip(state.message || IDLE_MESSAGE)
   }
 }
 

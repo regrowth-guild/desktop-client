@@ -1,6 +1,7 @@
 import http from 'node:http'
 import crypto from 'node:crypto'
 import { deviceHeaders } from './deviceHeaders.js'
+import { retryAfterSeconds } from './httpHeaders.js'
 
 // Browser sign-in (spec § 6.1) and token refresh. No Electron import: `openExternal`, `fetch`, the clock and
 // the timers are injected. Codes, verifiers, state and tokens are never logged or put in error messages.
@@ -103,14 +104,6 @@ export class RefreshUnavailableError extends Error {
 
 const DEFINITIVE = new Set(['invalid_grant', 'invalid_request', 'invalid_client'])
 
-const retryAfter = (res, now) => {
-  const h = res.headers?.get?.('retry-after')
-  if (!h) return null
-  if (/^\d+$/.test(h.trim())) return Number(h)
-  const t = Date.parse(h)
-  return Number.isFinite(t) ? Math.max(0, Math.ceil((t - now()) / 1000)) : null
-}
-
 // Resolves Tokens; rejects SignInError('refresh') for a definitive rejection (HTTP 400/401 with an
 // invalid_grant, invalid_request or invalid_client error: sign the user out) and RefreshUnavailableError
 // for anything transient (keep the tokens).
@@ -131,7 +124,7 @@ export async function refreshTokens({ siteUrl, clientId, device, fetch, refreshT
     throw new SignInError('refresh')
   }
   const tokens = res.ok ? parseTokens(json, now) : null
-  if (!tokens) throw new RefreshUnavailableError(retryAfter(res, now))
+  if (!tokens) throw new RefreshUnavailableError(retryAfterSeconds(res, now()))
   return tokens
 }
 

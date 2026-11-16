@@ -1,5 +1,7 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { fingerprintSnapshot as defaultFingerprintSnapshot } from './fingerprint.js'
 import { diffRoster as defaultDiffRoster } from './diffRoster.js'
+import { NOOP_LOG } from '../../logger.js'
 
 // One delta sync run for one parsed snapshot of one game version (spec § 8.4 to § 8.8, § 12.6):
 // state -> ranks check -> PC clock check -> diff -> open -> batches (with ticket renewal) -> commit,
@@ -33,9 +35,6 @@ const NO_BAN_ACCESS = Object.freeze({ create: false, update: false })
 // Results that send the run back to step 2 with a fresh state, counting an attempt.
 const REFETCH_KINDS = new Set(['conflict', 'ticket-expired'])
 
-const noop = () => {}
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
-const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** A grmApi failure as a SyncResult: the same value without its `serverTime`. */
 const asResult = ({ serverTime, ...rest }) => rest
@@ -73,7 +72,7 @@ export async function runSync({
   diffRoster = defaultDiffRoster,
   clock = { now: () => Date.now() },
   log = NOOP_LOG,
-  sleep = defaultSleep,
+  sleep = delay,
   maxAttempts = 3,
   batchRetryDelays = [2000, 10000],
   ticketRenewAfterMs = 240_000

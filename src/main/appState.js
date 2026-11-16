@@ -1,3 +1,4 @@
+import { GRM_NOT_FOUND } from '../shared/statusMessages.js'
 // Pure reducer for the renderer-visible state. Holds no names or GUIDs.
 // showWindow is derived: true for needs-setup, signed-out or a sign-in failure.
 //
@@ -13,7 +14,7 @@
 // folder-set {wowFolder}, file-found {gameVersion, filePath}, path-override-set {gameVersion, pathOverride},
 // status {status, message, at?, gameVersion?, lastUploadAt?}.
 
-export const GRM_NOT_FOUND = 'GRM not found'
+export { GRM_NOT_FOUND }
 
 export const initialAppState = {
   status: 'starting',

@@ -1,4 +1,5 @@
 import Pusher from 'pusher-js'
+import { NOOP_LOG } from '../../logger.js'
 
 // Sync confirmation over Reverb (spec § 11.4, § 12.1, § 12.6). After a commit the server broadcasts
 // `SyncCommitted` on the private channel `desktop-clients.{deviceId}` (pusher-js name:
@@ -10,8 +11,6 @@ import Pusher from 'pusher-js'
 // an auth failure (other than 401/403: signed out or forbidden, which wait for the next start()) schedules
 // our own re-subscribe: 5 s, 30 s, 2 min, then every 5 min, reset by 'pusher:subscription_succeeded'. Logs carry no token values and no payload fields beyond syncId/revision/outcome.
 
-const noop = () => {}
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
 const EVENT = 'SyncCommitted'
 const RETRY_DELAYS_MS = [5_000, 30_000, 120_000]
 const RETRY_MAX_MS = 300_000

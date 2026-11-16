@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Button, Card, formatDateTime } from './ui.jsx'
 import StatusBadge from './StatusBadge.jsx'
 import TargetCard from './TargetCard.jsx'
+import { IDLE_MESSAGE } from '../../shared/statusMessages.js'
 
 // Linked with a WoW folder: the overall status, Sync now, the folder, and one card per game version.
 function headline(state) {
@@ -15,7 +16,7 @@ function headline(state) {
     case 'starting':
       return 'Starting…'
     default:
-      return state.message || 'Watching for GRM changes.'
+      return state.message || IDLE_MESSAGE
   }
 }
 

@@ -3,10 +3,9 @@
  * the history events sent to the server and the record's newest trusted epoch
  * (spec § 5.2, § 5.3, § 5.6). Pure; malformed entries are dropped, never thrown.
  */
-import { historyDate } from './grmQuirks.js'
+import { historyDate, isEpoch } from './grmQuirks.js'
 
 const MAX_EVENTS = 20
-const isEpoch = (v) => Number.isInteger(v) && v >= 0
 const asList = (v) => (Array.isArray(v) ? v : [])
 
 /** A well-formed joinDateHist entry with trusted true and type 1 or 2. */

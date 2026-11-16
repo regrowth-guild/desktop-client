@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { isWithin } from '../../pathInside.js'
 
 // Why readdir and not fs.promises.glob: the server's pattern is untrusted, so only one exact shape is
 // accepted (`<literal prefix>/WTF/Account/<account>/SavedVariables/Guild_Roster_Manager.lua`) and only its
@@ -13,12 +14,6 @@ const GLOB_CHARS = /[*?[\]{}()!]/
 // A literal account folder name: no glob characters, no separators, no drive colon, no control characters.
 const ACCOUNT_BAD = /[*?[\]{}()!:\\/\u0000-\u001f]/
 
-/** True when `candidate` is `root` or inside it (relative-path check, so C:\WoW2 is not inside C:\WoW). */
-function isInside(root, candidate) {
-  const rel = path.relative(root, candidate)
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
-}
-
 const sameName = (win) => (a, b) => (win ? a.toLowerCase() === b.toLowerCase() : a === b)
 
 const isAccountName = (s) => s !== '' && s !== '.' && s !== '..' && !ACCOUNT_BAD.test(s)
@@ -29,7 +24,7 @@ function parsePattern(wowFolder, raw, same) {
   if (normal === '' || normal.split('/').includes('..')) return null
   const root = path.resolve(wowFolder)
   const abs = path.resolve(root, normal)
-  if (!isInside(root, abs)) return null
+  if (!isWithin(root, abs)) return null
   const segments = path.relative(root, abs).split(path.sep).filter(Boolean)
   if (segments.length < TAIL.length) return null
   const prefix = segments.slice(0, segments.length - TAIL.length)
@@ -89,7 +84,7 @@ async function expand(wowFolder, { prefix, tail, account }, realRoot, same, note
       if (err?.code !== 'ENOENT' && err?.code !== 'ENOTDIR') note('Could not resolve a SavedVariables file.', { code: codeOf(err) })
       continue
     }
-    if (!isInside(realRoot, real) || !hasSafeShape(realRoot, real, prefix, same)) {
+    if (!isWithin(realRoot, real) || !hasSafeShape(realRoot, real, prefix, same)) {
       note('Refused a SavedVariables path that resolves outside the expected location.', { reason: 'outside' })
       continue
     }

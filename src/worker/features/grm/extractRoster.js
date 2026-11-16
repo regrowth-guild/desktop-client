@@ -192,7 +192,7 @@
  * the three above.
  */
 import { mapHistory, latestEpoch } from './mapHistory.js'
-import { parseRanks } from './grmQuirks.js'
+import { isEpoch, parseRanks } from './grmQuirks.js'
 
 /** Minimum character level (spec § 5.5, `RequiresMinimumCharacterLevel::MIN_LEVEL`). */
 export const MIN_LEVEL = 10
@@ -230,7 +230,6 @@ const entriesOf = (t) => {
 }
 const chars = (s) => [...s].length
 const isString = (v, max) => typeof v === 'string' && v !== '' && chars(v) <= max
-const isEpoch = (v) => Number.isInteger(v) && v >= 0
 const isGuid = (v) => typeof v === 'string' && chars(v) <= 40 && GUID_PATTERN.test(v)
 
 /**

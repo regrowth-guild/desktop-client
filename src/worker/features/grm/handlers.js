@@ -9,9 +9,11 @@ import { extractRoster } from './extractRoster.js'
 
 const PARSE_TABLES = ['GRM_GuildMemberHistory_Save', 'GRM_PlayersThatLeftHistory_Save', 'GRM_Alts', 'GRM_AddonSettings_Save']
 
+export const UNKNOWN_REQUEST = Object.freeze({ ok: false, reason: 'error', message: 'Unknown request type' })
+
 /** Generic failure: only the error's class name, never its message (it may quote the file). */
-function failure(err) {
-  const kind = err && err.constructor && err.constructor.name ? err.constructor.name : 'Error'
+export function failure(err) {
+  const kind = err?.constructor?.name || 'Error'
   return { ok: false, reason: 'error', message: `Could not read the GRM file (${kind})` }
 }
 
@@ -65,5 +67,5 @@ async function hasGuild(request, { readFile }) {
 export async function handleGrmRequest(request, deps) {
   if (request.type === 'grm:parse') return parse(request, deps)
   if (request.type === 'grm:has-guild') return hasGuild(request, deps)
-  return { ok: false, reason: 'error', message: 'Unknown request type' }
+  return UNKNOWN_REQUEST
 }

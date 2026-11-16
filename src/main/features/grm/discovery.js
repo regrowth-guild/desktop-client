@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { savedVariablesAccountDir } from './findSavedVariables.js'
 import { normaliseWowFolder } from '../../wowFolder.js'
+import { noop, NOOP_LOG } from '../../logger.js'
 
 // Finds one GRM file per target and watches them (spec § 12.2 "Find Guild_Roster_Manager.lua under each
 // target flavour and account" to "Watch files", § 12.3). No Electron import.
@@ -34,10 +35,8 @@ import { normaliseWowFolder } from '../../wowFolder.js'
 
 const FILE_NAME = 'guild_roster_manager.lua'
 
-const noop = () => {}
 // An error's code (or name) only: fs error messages and `path` fields hold absolute paths (M2).
 const codeOf = (err) => String(err?.code ?? err?.name ?? 'UNKNOWN')
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
 
 // The WoW install folder for a folder the officer picked: a game folder (`_forever_`, `_anniversary_`,
 // `_retail_`, `_classic_era_`, any `_name_` segment or a target's clientFolder) is taken as its parent.

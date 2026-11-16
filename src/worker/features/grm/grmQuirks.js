@@ -3,6 +3,9 @@
  * (spec § 4.6, § 5.6). No state, no logging; callers count corrections.
  */
 
+/** A GRM epoch: a non-negative whole number of seconds. */
+export const isEpoch = (v) => Number.isInteger(v) && v >= 0
+
 /**
  * Days in a calendar month, with leap years.
  * @param {number} month 1 to 12

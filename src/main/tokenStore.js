@@ -1,5 +1,4 @@
-import crypto from 'node:crypto'
-import path from 'node:path'
+import { writeFileAtomicSync } from './atomicWrite.js'
 
 // Encrypted token file (spec § 12.2). No Electron import here: `safeStorage` is injected.
 // `fs` is the Node `fs` module (sync API), because `load()` is synchronous. Token values are never logged.
@@ -36,19 +35,7 @@ export function createTokenStore({ filePath, fs, safeStorage, platform }) {
         throw new TokenStorageUnavailableError()
       }
       const encrypted = safeStorage.encryptString(JSON.stringify(tokens))
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      const tmp = `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`
-      try {
-        fs.writeFileSync(tmp, encrypted)
-        fs.renameSync(tmp, filePath)
-      } catch (err) {
-        try {
-          fs.unlinkSync(tmp)
-        } catch {
-          // temp file may not exist
-        }
-        throw err
-      }
+      writeFileAtomicSync(fs, filePath, encrypted)
     },
     clear() {
       try {

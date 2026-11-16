@@ -1,4 +1,6 @@
 import path from 'node:path'
+import { NOOP_LOG } from './logger.js'
+import { isStrictlyInside } from './pathInside.js'
 
 // The per-attempt work area (spec § 12.8): the only place sync data may be written (copied Lua files,
 // parsed snapshots, gzip bodies, worker scratch files). `baseDir` is
@@ -27,18 +29,9 @@ export class WorkAreaLinkError extends Error {
   }
 }
 
-const noop = () => {}
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
-
 export function createWorkArea({ fs, baseDir, log = NOOP_LOG }) {
   const base = path.resolve(baseDir)
   let realBase = null
-
-  /** True when `target` is strictly inside `root` (both absolute, already resolved). */
-  const isInside = (root, target) => {
-    const rel = path.relative(root, target)
-    return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)
-  }
 
   const codeOf = (err) => (typeof err?.code === 'string' && /^[A-Z0-9_]{1,32}$/.test(err.code) ? err.code : 'UNKNOWN')
 
@@ -96,7 +89,7 @@ export function createWorkArea({ fs, baseDir, log = NOOP_LOG }) {
       if (typeof dir !== 'string' || dir === '') return
       const resolved = path.resolve(dir)
       // Cheap textual check first (against the given and the real base), then the real one.
-      if (!isInside(base, resolved) && !(realBase !== null && isInside(realBase, resolved))) return
+      if (!isStrictlyInside(base, resolved) && !(realBase !== null && isStrictlyInside(realBase, resolved))) return
       const root = await usableBase()
       if (root === null) return
       let real
@@ -105,7 +98,7 @@ export function createWorkArea({ fs, baseDir, log = NOOP_LOG }) {
       } catch {
         return // already gone, or unreadable: the start-up sweep is the backstop
       }
-      if (!isInside(root, real)) return
+      if (!isStrictlyInside(root, real)) return
       await quietly('Work area attempt could not be removed.', () => fs.promises.rm(real, { recursive: true, force: true }))
     },
 

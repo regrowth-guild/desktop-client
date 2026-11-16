@@ -7,6 +7,14 @@ export class ParseTimeoutError extends Error {
   }
 }
 
+const kill = (child) => {
+  try {
+    child?.kill()
+  } catch {
+    // already gone
+  }
+}
+
 async function defaultFork(...args) {
   const { utilityProcess } = await import('electron')
   return utilityProcess.fork(...args)
@@ -23,21 +31,13 @@ export function parseInWorker(request, { fork, setTimeout: setTimer = setTimeout
       if (settled) return
       settled = true
       clearTimeout(timer)
-      try {
-        child?.kill()
-      } catch {
-        // already gone
-      }
+      kill(child)
       fn(value)
     }
     const start = (c) => {
       if (settled) {
         // Late child from an async fork: the call is over, so just kill it.
-        try {
-          c?.kill()
-        } catch {
-          // already gone
-        }
+        kill(c)
         return
       }
       child = c

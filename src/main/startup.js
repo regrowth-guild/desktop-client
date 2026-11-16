@@ -1,7 +1,9 @@
 import { initialAppState, reduceAppState } from './appState.js'
 import { normaliseWowFolder } from './features/grm/discovery.js'
 import { savedVariablesAccountDir } from './features/grm/findSavedVariables.js'
-import { TICK_INTERVAL_MS } from './features/grm/syncScheduler.js'
+import { retryDelayMs, TICK_INTERVAL_MS } from './features/grm/syncScheduler.js'
+import { noop, NOOP_LOG } from './logger.js'
+import { IDLE_MESSAGE } from '../shared/statusMessages.js'
 
 // The running app's flow (spec § 12.2 from start-up to watching the files, § 12.3), and the actions behind
 // the window and the tray. No Electron import: index.js injects every dependency.
@@ -31,13 +33,7 @@ import { TICK_INTERVAL_MS } from './features/grm/syncScheduler.js'
 //
 // Nothing here logs or puts in AppState a token, a name, a GUID or roster data. Messages are fixed text.
 
-const noop = () => {}
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
-
-/** Delays before fetching the targets again after a failure, in minutes, repeating the last. */
-export const TARGET_RETRY_MINUTES = Object.freeze([1, 5, 15, 60])
 const SIGN_IN_REASONS = new Set(['timeout', 'denied', 'state', 'exchange', 'cancelled', 'too-many-clients', 'browser', 'server'])
-const IDLE_MESSAGE = 'Watching for GRM changes.'
 
 export const STARTUP_MESSAGES = Object.freeze({
   forbidden: 'Your regrowth.gg account cannot upload GRM data. Ask an officer to check your permissions, then choose Sync now.',
@@ -192,10 +188,8 @@ export function createStartup({
     log.warn('Could not fetch the GRM targets.', { kind: typeof kind === 'string' ? kind : 'unknown' })
     if (kind === 'signed-out') return handleSignedOut()
     if (kind === 'forbidden') return warn(STARTUP_MESSAGES.forbidden, 'targets-forbidden')
-    const index = Math.min(retryAttempt, TARGET_RETRY_MINUTES.length - 1)
     retryAttempt += 1
-    const retryAfter = Number.isFinite(result.retryAfterSeconds) && result.retryAfterSeconds > 0 ? result.retryAfterSeconds * 1000 : 0
-    const delay = Math.max(TARGET_RETRY_MINUTES[index] * 60_000, retryAfter)
+    const delay = retryDelayMs(retryAttempt, result.retryAfterSeconds)
     const minutes = Math.ceil(delay / 60_000)
     if (kind === 'retry') dispatch({ type: 'status', status: 'idle', message: STARTUP_MESSAGES.unreachable(minutes) })
     else warn(STARTUP_MESSAGES.refused(minutes), 'targets-refused')

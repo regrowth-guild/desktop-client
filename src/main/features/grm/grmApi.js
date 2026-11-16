@@ -1,4 +1,6 @@
 import zlib from 'node:zlib'
+import { NOOP_LOG } from '../../logger.js'
+import { retryAfterSeconds, serverTimeOf } from '../../httpHeaders.js'
 
 // The GRM sync endpoints (plan 2 Tasks 6–10, plan 1 Task 6) over the feature-neutral `apiClient`.
 //
@@ -24,19 +26,12 @@ import zlib from 'node:zlib'
 //
 // Logging: statuses, paths, game version slugs and syncIds. Never bodies, tickets, ETags, names or GUIDs.
 
-const noop = () => {}
-const NOOP_LOG = { debug: noop, info: noop, warn: noop, error: noop }
 const JSON_API = 'application/vnd.api+json'
 const BATCH_KINDS = new Set(['members', 'leavers', 'alt-groups', 'bans'])
 const DEFAULT_CLOCK_TOLERANCE_SECONDS = 60
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isNonNegativeInt = (v) => Number.isInteger(v) && v >= 0
-
-const serverTimeOf = (res) => {
-  const raw = res.headers?.get?.('x-server-time')
-  return raw != null && /^\d+$/.test(raw.trim()) ? Number(raw) : null
-}
 
 const readJson = async (res) => {
   try {
@@ -99,14 +94,6 @@ export function createGrmApi({ apiClient, gzip = zlib.gzipSync, log = NOOP_LOG, 
   // ban-access bits ("{slug}-r{revision}-b{c}{u}"), which the app cannot know, so it is never built here.
   const etags = new Map()
 
-  const retryAfterSeconds = (res) => {
-    const raw = res.headers?.get?.('retry-after')?.trim()
-    if (!raw) return null
-    if (/^\d+$/.test(raw)) return Number(raw)
-    const t = Date.parse(raw)
-    return Number.isFinite(t) ? Math.max(0, Math.ceil((t - clock.now()) / 1000)) : null
-  }
-
   const call = (method, path, { json, accept, headers = {} } = {}) => {
     const h = { ...headers }
     if (accept) h.Accept = accept
@@ -131,7 +118,7 @@ export function createGrmApi({ apiClient, gzip = zlib.gzipSync, log = NOOP_LOG, 
       const body = await readJson(res)
       return { kind: 'invalid', errors: isObject(body?.errors) ? body.errors : {}, serverTime }
     }
-    if (status === 429 || status >= 500) return { kind: 'retry', retryAfterSeconds: retryAfterSeconds(res), serverTime }
+    if (status === 429 || status >= 500) return { kind: 'retry', retryAfterSeconds: retryAfterSeconds(res, clock.now()), serverTime }
     return { kind: 'rejected', status, serverTime }
   }
 
