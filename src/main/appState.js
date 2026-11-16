@@ -14,8 +14,6 @@ import { GRM_NOT_FOUND } from '../shared/statusMessages.js'
 // folder-set {wowFolder}, file-found {gameVersion, filePath}, path-override-set {gameVersion, pathOverride},
 // status {status, message, at?, gameVersion?, lastUploadAt?}.
 
-export { GRM_NOT_FOUND }
-
 export const initialAppState = {
   status: 'starting',
   message: '',

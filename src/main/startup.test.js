@@ -2,7 +2,7 @@ import path from 'node:path'
 import { describe, it, expect, vi } from 'vitest'
 import { createStartup, STARTUP_MESSAGES } from './startup.js'
 import { createDiscovery } from './features/grm/discovery.js'
-import { GRM_NOT_FOUND } from './appState.js'
+import { GRM_NOT_FOUND } from '../shared/statusMessages.js'
 
 const WOW = path.resolve('/games/wow')
 const TOKENS = { accessToken: 'secret-access', refreshToken: 'secret-refresh', expiresAt: 9e15 }

@@ -1,8 +1,12 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
 
-// Temp-file + rename writes, so a crash mid-write never leaves a truncated file. `fs` is injected (the Node
-// `fs` module, or a test fake). The temp file is removed if the write or rename fails.
+// Temp-file + fsync + rename writes. The data is flushed to disk before the rename, so a crash or power loss
+// leaves either the old file or the complete new one, never a truncated one. `fs` is injected (the Node `fs`
+// module, or a test fake). The temp file is removed if the write or rename fails.
+//
+// There is one implementation, synchronous. The files written (settings.json, tokens.bin) are a few hundred
+// bytes, so writeFileAtomic runs it rather than keeping a second async copy of the algorithm in step.
 
 const tmpPathFor = (filePath) => `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`
 
@@ -10,7 +14,13 @@ export function writeFileAtomicSync(fs, filePath, data) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true })
   const tmp = tmpPathFor(filePath)
   try {
-    fs.writeFileSync(tmp, data)
+    const fd = fs.openSync(tmp, 'w')
+    try {
+      fs.writeFileSync(fd, data)
+      fs.fsyncSync(fd)
+    } finally {
+      fs.closeSync(fd)
+    }
     fs.renameSync(tmp, filePath)
   } catch (err) {
     try {
@@ -22,14 +32,7 @@ export function writeFileAtomicSync(fs, filePath, data) {
   }
 }
 
+/** Promise form of writeFileAtomicSync, for callers that chain writes. */
 export async function writeFileAtomic(fs, filePath, data) {
-  await fs.promises.mkdir(path.dirname(filePath), { recursive: true })
-  const tmp = tmpPathFor(filePath)
-  try {
-    await fs.promises.writeFile(tmp, data)
-    await fs.promises.rename(tmp, filePath)
-  } catch (err) {
-    await fs.promises.rm?.(tmp, { force: true }).catch(() => {})
-    throw err
-  }
+  writeFileAtomicSync(fs, filePath, data)
 }

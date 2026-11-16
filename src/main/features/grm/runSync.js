@@ -1,7 +1,9 @@
-import { setTimeout as delay } from 'node:timers/promises'
 import { fingerprintSnapshot as defaultFingerprintSnapshot } from './fingerprint.js'
 import { diffRoster as defaultDiffRoster } from './diffRoster.js'
 import { NOOP_LOG } from '../../logger.js'
+
+// Uses the global setTimeout, so vi.useFakeTimers() can drive it.
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // One delta sync run for one parsed snapshot of one game version (spec § 8.4 to § 8.8, § 12.6):
 // state -> ranks check -> PC clock check -> diff -> open -> batches (with ticket renewal) -> commit,
@@ -72,7 +74,7 @@ export async function runSync({
   diffRoster = defaultDiffRoster,
   clock = { now: () => Date.now() },
   log = NOOP_LOG,
-  sleep = delay,
+  sleep = defaultSleep,
   maxAttempts = 3,
   batchRetryDelays = [2000, 10000],
   ticketRenewAfterMs = 240_000

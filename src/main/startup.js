@@ -1,7 +1,8 @@
 import { initialAppState, reduceAppState } from './appState.js'
 import { normaliseWowFolder } from './features/grm/discovery.js'
 import { savedVariablesAccountDir } from './features/grm/findSavedVariables.js'
-import { retryDelayMs, TICK_INTERVAL_MS } from './features/grm/syncScheduler.js'
+import { TICK_INTERVAL_MS } from './features/grm/syncScheduler.js'
+import { backoffDelayMs } from './retry.js'
 import { noop, NOOP_LOG } from './logger.js'
 import { IDLE_MESSAGE } from '../shared/statusMessages.js'
 
@@ -32,6 +33,9 @@ import { IDLE_MESSAGE } from '../shared/statusMessages.js'
 // sign-out, and the scheduler's 'signed-out' status calls it too.
 //
 // Nothing here logs or puts in AppState a token, a name, a GUID or roster data. Messages are fixed text.
+
+/** Retry delays in minutes for the targets fetch, repeating the last. Kept separate from the sync retry cadence. */
+export const TARGET_RETRY_MINUTES = Object.freeze([1, 5, 15, 60])
 
 const SIGN_IN_REASONS = new Set(['timeout', 'denied', 'state', 'exchange', 'cancelled', 'too-many-clients', 'browser', 'server'])
 
@@ -189,7 +193,7 @@ export function createStartup({
     if (kind === 'signed-out') return handleSignedOut()
     if (kind === 'forbidden') return warn(STARTUP_MESSAGES.forbidden, 'targets-forbidden')
     retryAttempt += 1
-    const delay = retryDelayMs(retryAttempt, result.retryAfterSeconds)
+    const delay = backoffDelayMs(TARGET_RETRY_MINUTES, retryAttempt, result.retryAfterSeconds)
     const minutes = Math.ceil(delay / 60_000)
     if (kind === 'retry') dispatch({ type: 'status', status: 'idle', message: STARTUP_MESSAGES.unreachable(minutes) })
     else warn(STARTUP_MESSAGES.refused(minutes), 'targets-refused')

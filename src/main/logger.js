@@ -1,5 +1,10 @@
 import path from 'node:path'
 
+export const noop = () => {}
+// The default `log` for modules built without one. Frozen because every such module shares this one object,
+// so a test or caller that patched a method on it would change logging everywhere.
+export const NOOP_LOG = Object.freeze({ debug: noop, info: noop, warn: noop, error: noop })
+
 /**
  * Rotating JSON-lines log plus the officer-copyable diagnostics report
  * (spec 12.1, 12.8, 12.9).
@@ -20,10 +25,6 @@ import path from 'node:path'
  * because messages can quote file content or server bodies. Circular
  * references become '[circular]'.
  */
-export const noop = () => {}
-// The default `log` for modules built without one.
-export const NOOP_LOG = Object.freeze({ debug: noop, info: noop, warn: noop, error: noop })
-
 export const MASK = '[masked]'
 const SECRET_KEY = /token|authorization|ticket/i
 const MAX_DEPTH = 8

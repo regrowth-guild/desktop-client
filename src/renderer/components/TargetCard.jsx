@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Button, cn, formatDateTime, inputClassName } from './ui.jsx'
 import { OVERRIDE_HELP, overridePlaceholder } from '../view.js'
+import { GRM_NOT_FOUND } from '../../shared/statusMessages.js'
 
 // One game version: the GRM file in use (or "GRM not found"), the last upload, and a path override field.
 
@@ -40,7 +41,7 @@ export default function TargetCard({ target, bridge }) {
         <h3 className="min-w-0 break-words text-lg text-camel-300">{target.title}</h3>
         <span className={cn('inline-flex shrink-0 items-center gap-2 text-sm', found ? 'text-green-400' : 'text-amber-400')}>
           <span aria-hidden="true" className={cn('size-2 rounded-full', found ? 'bg-green-400' : 'bg-amber-500')} />
-          {found ? 'GRM file found' : 'GRM not found'}
+          {found ? 'GRM file found' : GRM_NOT_FOUND}
         </span>
       </div>
 

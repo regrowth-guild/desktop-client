@@ -58,21 +58,17 @@ function memoryFs(initial = {}) {
       if (!files.has(p)) throw enoent()
       return files.get(p)
     },
+    // The path stands in for the file descriptor.
+    openSync: (p) => p,
     writeFileSync: (p, data) => files.set(p, String(data)),
+    fsyncSync: () => {},
+    closeSync: () => {},
     renameSync: (a, b) => {
       files.set(b, files.get(a))
       files.delete(a)
     },
-    mkdirSync: () => {},
-    promises: {
-      mkdir: async () => {},
-      writeFile: async (p, data) => files.set(p, String(data)),
-      rename: async (a, b) => {
-        files.set(b, files.get(a))
-        files.delete(a)
-      },
-      rm: async (p) => files.delete(p)
-    }
+    unlinkSync: (p) => files.delete(p),
+    mkdirSync: () => {}
   }
 }
 
