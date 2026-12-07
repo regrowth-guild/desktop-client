@@ -4,6 +4,14 @@ A small tray app for officers of the Regrowth guild. It watches your Guild Roste
 
 GRM sync is the app's first feature. The app is built as a framework for more features later.
 
+## Installing
+
+1. Download `Regrowth-Desktop-Setup-<version>.exe` from the [latest release](https://github.com/regrowth-guild/desktop-client/releases/latest).
+2. Run it. It installs for your user only, so you do not need admin rights.
+3. Windows SmartScreen may warn about early pilot builds, which are not signed yet. Choose **More info**, then **Run anyway**.
+
+The app updates itself in the background. It installs an update when you quit, or when you choose **Restart to update** in the tray menu.
+
 ## How it works
 
 - **It reacts to file changes.** WoW only writes SavedVariables when you log out, disconnect, quit or `/reload`, so the app watches the file instead of polling the game. It also re-checks every 15 minutes.
