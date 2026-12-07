@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { parseInWorker, ParseTimeoutError } from './parseInWorker.js'
+import { parseInWorker, ParseTimeoutError, unpackedPath } from './parseInWorker.js'
 
 function fakeChild() {
   const c = new EventEmitter()
@@ -79,5 +79,17 @@ describe('parseInWorker', () => {
     await assertion
     expect(child.kill).toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('unpackedPath', () => {
+  it('points_a_packaged_worker_at_app_asar_unpacked', () => {
+    expect(unpackedPath('C:\\Apps\\resources\\app.asar\\out\\main\\worker.js')).toBe('C:\\Apps\\resources\\app.asar.unpacked\\out\\main\\worker.js')
+    expect(unpackedPath('/r/app.asar/out/main/worker.js')).toBe('/r/app.asar.unpacked/out/main/worker.js')
+  })
+  it('leaves_dev_paths_and_already_unpacked_paths_alone', () => {
+    expect(unpackedPath('/repo/out/main/worker.js')).toBe('/repo/out/main/worker.js')
+    expect(unpackedPath('/r/app.asar.unpacked/out/main/worker.js')).toBe('/r/app.asar.unpacked/out/main/worker.js')
+    expect(unpackedPath('/r/my.app.asarx/worker.js')).toBe('/r/my.app.asarx/worker.js')
   })
 })

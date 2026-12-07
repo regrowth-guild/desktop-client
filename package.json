@@ -8,7 +8,9 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dist:win": "node scripts/check-release-env.mjs && electron-vite build && electron-builder --win --publish never",
+    "release": "node scripts/check-release-env.mjs && electron-vite build && electron-builder --win --publish always"
   },
   "dependencies": {
     "chokidar": "5.0.0",

@@ -6,6 +6,8 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   main: {
     build: {
+      // The worker is unpacked from app.asar, so it cannot resolve packages inside it: bundle luaparse into it.
+      externalizeDeps: { exclude: ['luaparse'] },
       rollupOptions: {
         input: {
           index: resolve(import.meta.dirname, 'src/main/index.js'),

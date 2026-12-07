@@ -7,6 +7,9 @@ export class ParseTimeoutError extends Error {
   }
 }
 
+/** Packaged apps run from app.asar, but a utility process can only load a real file: use the asarUnpack copy. No-op in dev. */
+export const unpackedPath = (p) => p.replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked')
+
 const kill = (child) => {
   try {
     child?.kill()
@@ -22,7 +25,7 @@ async function defaultFork(...args) {
 
 /** Parses in a memory-capped utility process: one request, one reply, then the process is killed. */
 export function parseInWorker(request, { fork, setTimeout: setTimer = setTimeout, timeoutMs = 120_000 } = {}) {
-  const workerPath = fileURLToPath(new URL('./worker.js', import.meta.url))
+  const workerPath = unpackedPath(fileURLToPath(new URL('./worker.js', import.meta.url)))
   return new Promise((resolve, reject) => {
     let settled = false
     let timer

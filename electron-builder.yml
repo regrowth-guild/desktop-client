@@ -1,0 +1,30 @@
+appId: gg.regrowth.desktop
+productName: Regrowth Desktop
+directories:
+  output: dist
+files:
+  - out/**
+  - resources/**
+  - package.json
+# utilityProcess.fork and WebAssembly cannot load from inside app.asar. Unpacked files cannot
+# import packages from app.asar/node_modules, so worker.js must be self-contained (see electron.vite.config.js).
+asarUnpack:
+  - out/main/worker.js
+  - '**/*.wasm'
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: true
+  perMachine: false
+  # No spaces: GitHub Releases rewrites spaces in asset names, which would break the url in latest.yml.
+  artifactName: Regrowth-Desktop-Setup-${version}.${ext}
+publish:
+  provider: github
+  owner: regrowth-guild
+  repo: desktop-client
+  # Upload as a draft: a published release without latest.yml would break every update check.
+  # desktop-release.yml publishes it once all assets are uploaded.
+  releaseType: draft

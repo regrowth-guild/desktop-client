@@ -60,6 +60,10 @@ These values are baked in at build time. Never commit `.env`.
 | `npm run dev` | Starts the app with hot reload. |
 | `npm run build` | Builds the main, preload, worker and renderer bundles into `out/`. |
 | `npm test` | Runs the Vitest suite. |
+| `npm run dist:win` | Release-env check, build, then a local Windows NSIS installer in `dist/` (no publish). Needs Windows or CI. |
+| `npm run release` | Same, but uploads the installer and `latest.yml` to a draft GitHub release, which must then be published (CI does this automatically). Needs `GH_TOKEN`. |
+
+Releases: pushing a `v*` tag runs the release workflow. When signing is enabled, `AZURE_SIGNING_PUBLISHER_NAME` must equal the Artifact Signing certificate's subject CN exactly. Every signed install pins that value in its `app-update.yml` and checks every later update against it, so a mismatch strands officers on that version.
 
 Other scripts in [scripts/](scripts/):
 
