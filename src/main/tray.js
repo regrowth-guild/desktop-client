@@ -33,16 +33,19 @@ const imageFor = (name) => {
 }
 
 /**
- * Creates the tray. `actions`: {open, syncNow, copyDiagnostics, quit}. Returns {update(state), destroy()}.
+ * Creates the tray. `actions`: {open, syncNow, copyDiagnostics, restartToUpdate, quit}. Returns {update(state), setUpdateVersion(version), destroy()}.
  */
 export function createTray(state, actions) {
   const handlers = {
     open: actions.open,
     'sync-now': actions.syncNow,
     'copy-diagnostics': actions.copyDiagnostics,
+    'restart-to-update': actions.restartToUpdate,
     quit: actions.quit
   }
   let iconName = null
+  let updateVersion = null
+  let lastState = state
 
   tray = new Tray(imageFor(trayIconName(state)))
   // Windows opens the context menu on right-click; a left click opens the window.
@@ -50,13 +53,14 @@ export function createTray(state, actions) {
 
   function update(next) {
     if (!tray) return
+    lastState = next
     const name = trayIconName(next)
     if (name !== iconName) {
       iconName = name
       tray.setImage(imageFor(name))
     }
     tray.setToolTip(`Regrowth Desktop: ${trayStatusLine(next)}`)
-    const template = trayMenuItems(next).map(({ action, ...item }) =>
+    const template = trayMenuItems(next, { updateVersion }).map(({ action, ...item }) =>
       action ? { ...item, click: () => handlers[action]?.() } : item
     )
     tray.setContextMenu(Menu.buildFromTemplate(template))
@@ -65,6 +69,10 @@ export function createTray(state, actions) {
   update(state)
   return {
     update,
+    setUpdateVersion(version) {
+      updateVersion = version
+      update(lastState)
+    },
     destroy() {
       tray?.destroy()
       tray = null

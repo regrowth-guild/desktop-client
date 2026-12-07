@@ -60,9 +60,12 @@ export function trayStatusLine(state, { formatTime = defaultFormatTime } = {}) {
 
 /**
  * The tray menu as plain items. `action` names the handler tray.js wires up: open, sync-now,
- * copy-diagnostics or quit.
+ * copy-diagnostics, restart-to-update (only once an update is downloaded: options.updateVersion) or quit.
  */
 export function trayMenuItems(state, options) {
+  const restart = options?.updateVersion
+    ? [{ label: `Restart to update to v${options.updateVersion}`, action: 'restart-to-update' }]
+    : []
   return [
     { label: trayStatusLine(state, options), enabled: false },
     { type: 'separator' },
@@ -70,6 +73,7 @@ export function trayMenuItems(state, options) {
     // Enabled whenever linked: syncNow refetches the targets when they never loaded (F1).
     { label: 'Sync now', action: 'sync-now', enabled: state.linked },
     { label: 'Copy diagnostics', action: 'copy-diagnostics' },
+    ...restart,
     { type: 'separator' },
     { label: 'Quit', action: 'quit' }
   ]

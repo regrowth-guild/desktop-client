@@ -4,6 +4,7 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import electronUpdater from 'electron-updater'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, safeStorage, session, shell } from 'electron'
 import { CHANNELS } from '../shared/ipcChannels.js'
 import { createApiClient } from './apiClient.js'
@@ -15,6 +16,7 @@ import { hardenWindow, isRendererUrl, isSafeExternalUrl } from './security.js'
 import { registerIpc } from './ipc.js'
 import { createStartup } from './startup.js'
 import { createTray } from './tray.js'
+import { createUpdater } from './updater.js'
 import { detectWowFolder } from './wowFolder.js'
 import { hashFile } from './hashFile.js'
 import { parseInWorker } from './parseInWorker.js'
@@ -48,6 +50,7 @@ let win = null
 let trayHandle = null
 let startup = null
 let logger = null
+let updater = null
 let quitting = false
 let shutdownStarted = false
 
@@ -299,8 +302,31 @@ function main() {
     open: showWindow,
     syncNow: () => startup.syncNow(),
     copyDiagnostics,
+    // quitAndInstall must not be blocked by the hide-on-close handler.
+    restartToUpdate: () => {
+      quitting = true
+      electronUpdater.autoUpdater.quitAndInstall()
+    },
     quit
   })
+
+  // Never in development: it would try to update electron.exe itself.
+  if (app.isPackaged) {
+    electronUpdater.autoUpdater.logger = {
+      info: (message) => logger.info(String(message)),
+      warn: (message) => logger.warn(String(message)),
+      error: (message) => logger.error(String(message)),
+      debug: (message) => logger.debug(String(message))
+    }
+    updater = createUpdater({
+      autoUpdater: electronUpdater.autoUpdater,
+      log: logger,
+      onStatus: (status) => {
+        if (status.kind === 'downloaded') trayHandle?.setUpdateVersion(status.version)
+      }
+    })
+    updater.start()
+  }
 
   startup.start().catch((err) => logger.error('Start-up failed.', { error: err }))
 }
@@ -324,6 +350,7 @@ if (!app.requestSingleInstanceLock()) {
     Promise.race([startup.shutdown(), timeout])
       .catch((err) => logger?.error('Shutdown failed.', { error: err }))
       .finally(() => {
+        updater?.stop()
         trayHandle?.destroy()
         app.quit()
       })

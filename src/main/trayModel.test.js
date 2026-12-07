@@ -86,3 +86,13 @@ describe('trayMenuItems', () => {
     expect(trayMenuItems(initialAppState).find((i) => i.action === 'sync-now').enabled).toBe(false)
   })
 })
+
+describe('trayMenuItems restart to update', () => {
+  it('shows_restart_to_update_only_when_a_version_is_downloaded', () => {
+    expect(trayMenuItems(linked()).some((i) => i.action === 'restart-to-update')).toBe(false)
+    const items = trayMenuItems(linked(), { updateVersion: '1.2.0' })
+    const item = items.find((i) => i.action === 'restart-to-update')
+    expect(item.label).toBe('Restart to update to v1.2.0')
+    expect(items.indexOf(item)).toBeLessThan(items.findIndex((i) => i.action === 'quit'))
+  })
+})
