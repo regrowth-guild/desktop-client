@@ -1,0 +1,92 @@
+name: Desktop Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Version guard
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "v${PKG_VERSION}" != "${TAG}" ]; then
+            echo "::error::Tag ${TAG} does not match package.json version v${PKG_VERSION}"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Release environment
+        shell: bash
+        run: |
+          if [ -z "$MAIN_VITE_OAUTH_CLIENT_ID" ]; then
+            echo "::error::MAIN_VITE_OAUTH_CLIENT_ID secret is empty"
+            exit 1
+          fi
+          node scripts/check-release-env.mjs
+        env:
+          MAIN_VITE_SITE_URL: https://regrowth.gg
+          MAIN_VITE_OAUTH_CLIENT_ID: ${{ secrets.MAIN_VITE_OAUTH_CLIENT_ID }}
+
+      - name: Build
+        run: npx electron-vite build
+        env:
+          MAIN_VITE_SITE_URL: https://regrowth.gg
+          MAIN_VITE_OAUTH_CLIENT_ID: ${{ secrets.MAIN_VITE_OAUTH_CLIENT_ID }}
+
+      - name: Publish (unsigned)
+        if: vars.DESKTOP_SIGNING_ENABLED != 'true'
+        shell: bash
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # AZURE_SIGNING_PUBLISHER_NAME must equal the Artifact Signing certificate's subject CN exactly.
+      # Every signed install pins it in app-update.yml and checks every later update against it;
+      # a mismatch strands officers on that version.
+      - name: Publish (signed)
+        if: vars.DESKTOP_SIGNING_ENABLED == 'true'
+        shell: bash
+        run: |
+          npx electron-builder --win --publish always \
+            "-c.win.azureSignOptions.publisherName=$AZURE_SIGNING_PUBLISHER_NAME" \
+            "-c.win.azureSignOptions.endpoint=$AZURE_SIGNING_ENDPOINT" \
+            "-c.win.azureSignOptions.codeSigningAccountName=$AZURE_SIGNING_ACCOUNT" \
+            "-c.win.azureSignOptions.certificateProfileName=$AZURE_SIGNING_PROFILE"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_PUBLISHER_NAME: ${{ vars.AZURE_SIGNING_PUBLISHER_NAME }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+
+      # electron-builder uploads a draft (releaseType: draft); publish it only after every asset is up.
+      - name: Publish release
+        shell: bash
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
