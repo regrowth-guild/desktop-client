@@ -1,0 +1,3 @@
+# Check out text files with LF on every OS, so tests that match "\n" in the
+# fixtures pass on Windows (Git for Windows defaults to core.autocrlf=true).
+* text=auto eol=lf
